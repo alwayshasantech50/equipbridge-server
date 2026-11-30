@@ -5,6 +5,7 @@ import { MongoClient } from "mongodb";
 import { toNodeHandler } from "better-auth/node";
 import { createAuth } from "./auth.js";
 import { createVerifyToken } from "./verifyToken.js";
+import { addEquipmentRoutes } from "./equipmentRoutes.js";
 import {
     verifyRenter,
     verifyOwner,
@@ -47,6 +48,8 @@ const startServer = async () => {
         app.all("/api/auth/*splat", toNodeHandler(auth));
 
         app.use(express.json());
+
+        addEquipmentRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
