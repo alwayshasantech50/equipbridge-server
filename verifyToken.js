@@ -72,6 +72,9 @@ export const createVerifyToken = (db) => {
                         name: 1,
                         email: 1,
                         role: 1,
+                        image: 1,
+                        phone: 1,
+                        address: 1,
                     },
                 }
             );
@@ -87,6 +90,9 @@ export const createVerifyToken = (db) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
+                image: user.image || "",
+                phone: user.phone || "",
+                address: user.address || "",
             };
         } catch (error) {
             console.error("Account lookup failed:", error.message);

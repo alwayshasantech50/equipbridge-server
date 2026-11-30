@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { createAuthMiddleware, APIError } from "better-auth/api";
 import { jwt } from "better-auth/plugins";
+import { validateProfile } from "./validateProfile.js";
 
 export const createAuth = (db, client) => {
     return betterAuth({
@@ -36,6 +37,18 @@ export const createAuth = (db, client) => {
                     defaultValue: "customer",
                     input: false,
                 },
+
+                phone: {
+                    type: "string",
+                    required: false,
+                    defaultValue: "",
+                },
+
+                address: {
+                    type: "string",
+                    required: false,
+                    defaultValue: "",
+                },
             },
         },
 
@@ -43,6 +56,18 @@ export const createAuth = (db, client) => {
 
         hooks: {
             before: createAuthMiddleware(async (context) => {
+                if (context.path === "/update-user") {
+                    const errorMessage = validateProfile(context.body || {});
+
+                    if (errorMessage) {
+                        throw new APIError("BAD_REQUEST", {
+                            message: errorMessage,
+                        });
+                    }
+
+                    return;
+                }
+
                 if (context.path !== "/sign-up/email") {
                     return;
                 }
