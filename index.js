@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { MongoClient } from "mongodb";
+import { toNodeHandler } from "better-auth/node";
+import { createAuth } from "./auth.js";
 
 dotenv.config();
 
@@ -21,6 +23,10 @@ const startServer = async () => {
             throw new Error("MONGODB_URI is missing from .env");
         }
 
+        if (!process.env.BETTER_AUTH_URL || !process.env.BETTER_AUTH_SECRET) {
+            throw new Error("Better Auth settings are missing from .env");
+        }
+
         const client = new MongoClient(process.env.MONGODB_URI);
 
         await client.connect();
@@ -28,6 +34,12 @@ const startServer = async () => {
         const db = client.db("equipbridgeDB");
 
         console.log(`MongoDB connected: ${db.databaseName}`);
+
+        const auth = createAuth(db, client);
+
+        app.all("/api/auth/*splat", toNodeHandler(auth));
+
+        app.use(express.json());
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
