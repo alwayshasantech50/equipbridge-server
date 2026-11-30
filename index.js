@@ -4,6 +4,12 @@ import dotenv from "dotenv";
 import { MongoClient } from "mongodb";
 import { toNodeHandler } from "better-auth/node";
 import { createAuth } from "./auth.js";
+import { createVerifyToken } from "./verifyToken.js";
+import {
+    verifyRenter,
+    verifyOwner,
+    verifyAdmin,
+} from "./verifyRoles.js";
 
 dotenv.config();
 
@@ -36,6 +42,7 @@ const startServer = async () => {
         console.log(`MongoDB connected: ${db.databaseName}`);
 
         const auth = createAuth(db, client);
+        const verifyToken = createVerifyToken(db);
 
         app.all("/api/auth/*splat", toNodeHandler(auth));
 
@@ -44,6 +51,49 @@ const startServer = async () => {
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
         });
+
+        app.get("/api/me", verifyToken, (req, res) => {
+            res.set("Cache-Control", "no-store");
+
+            res.send({
+                message: "JWT verified successfully.",
+                user: req.user,
+            });
+        });
+
+        // Temporary routes for checking role permissions.
+        app.get(
+            "/api/test/customer",
+            verifyToken,
+            verifyRenter,
+            (_req, res) => {
+                res.send({
+                    message: "Customer access granted.",
+                });
+            }
+        );
+
+        app.get(
+            "/api/test/owner",
+            verifyToken,
+            verifyOwner,
+            (_req, res) => {
+                res.send({
+                    message: "Owner access granted.",
+                });
+            }
+        );
+
+        app.get(
+            "/api/test/admin",
+            verifyToken,
+            verifyAdmin,
+            (_req, res) => {
+                res.send({
+                    message: "Admin access granted.",
+                });
+            }
+        );
 
         app.listen(port, () => {
             console.log(`Server is running on http://localhost:${port}`);
