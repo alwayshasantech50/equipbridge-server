@@ -10,6 +10,7 @@ import { addOwnerEquipmentRoutes } from "./ownerEquipmentRoutes.js";
 import { addAdminEquipmentRoutes } from "./adminEquipmentRoutes.js";
 import { addAdminEquipmentManageRoutes } from "./adminEquipmentManageRoutes.js";
 import { addPublicEquipmentRoutes } from "./publicEquipmentRoutes.js";
+import { addFavoriteRoutes } from "./favoriteRoutes.js";
 import {
     verifyRenter,
     verifyOwner,
@@ -59,7 +60,7 @@ const startServer = async () => {
         addAdminEquipmentManageRoutes(app, db, verifyToken);
         addPublicEquipmentRoutes(app, db, verifyToken);
 
-        
+
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
         });
@@ -72,6 +73,8 @@ const startServer = async () => {
                 user: req.user,
             });
         });
+        
+        await addFavoriteRoutes(app, db, verifyToken);
 
         // Temporary routes for checking role permissions.
         app.get(
