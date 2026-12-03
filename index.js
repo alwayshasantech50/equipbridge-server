@@ -6,12 +6,13 @@ import { toNodeHandler } from "better-auth/node";
 import { createAuth } from "./auth.js";
 import { createVerifyToken } from "./verifyToken.js";
 import { addEquipmentRoutes } from "./equipmentRoutes.js";
+import { addOwnerEquipmentRoutes } from "./ownerEquipmentRoutes.js";
+import { addAdminEquipmentRoutes } from "./adminEquipmentRoutes.js";
 import {
     verifyRenter,
     verifyOwner,
     verifyAdmin,
 } from "./verifyRoles.js";
-import { addOwnerEquipmentRoutes } from "./ownerEquipmentRoutes.js";
 
 dotenv.config();
 
@@ -52,6 +53,7 @@ const startServer = async () => {
 
         addEquipmentRoutes(app, db, verifyToken);
         addOwnerEquipmentRoutes(app, db, verifyToken);
+        addAdminEquipmentRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
