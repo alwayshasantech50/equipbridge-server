@@ -8,6 +8,7 @@ import { createVerifyToken } from "./verifyToken.js";
 import { addEquipmentRoutes } from "./equipmentRoutes.js";
 import { addOwnerEquipmentRoutes } from "./ownerEquipmentRoutes.js";
 import { addAdminEquipmentRoutes } from "./adminEquipmentRoutes.js";
+import { addAdminEquipmentManageRoutes } from "./adminEquipmentManageRoutes.js";
 import {
     verifyRenter,
     verifyOwner,
@@ -54,6 +55,7 @@ const startServer = async () => {
         addEquipmentRoutes(app, db, verifyToken);
         addOwnerEquipmentRoutes(app, db, verifyToken);
         addAdminEquipmentRoutes(app, db, verifyToken);
+        addAdminEquipmentManageRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
