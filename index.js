@@ -11,6 +11,7 @@ import { addAdminEquipmentRoutes } from "./adminEquipmentRoutes.js";
 import { addAdminEquipmentManageRoutes } from "./adminEquipmentManageRoutes.js";
 import { addPublicEquipmentRoutes } from "./publicEquipmentRoutes.js";
 import { addFavoriteRoutes } from "./favoriteRoutes.js";
+import { addRentalQuoteRoutes } from "./rentalQuoteRoutes.js";
 import {
     verifyRenter,
     verifyOwner,
@@ -59,6 +60,7 @@ const startServer = async () => {
         addAdminEquipmentRoutes(app, db, verifyToken);
         addAdminEquipmentManageRoutes(app, db, verifyToken);
         addPublicEquipmentRoutes(app, db, verifyToken);
+        addRentalQuoteRoutes(app, db, verifyToken);
 
 
         app.get("/", (_req, res) => {
@@ -73,7 +75,7 @@ const startServer = async () => {
                 user: req.user,
             });
         });
-        
+
         await addFavoriteRoutes(app, db, verifyToken);
 
         // Temporary routes for checking role permissions.
