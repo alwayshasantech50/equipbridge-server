@@ -11,6 +11,7 @@ import {
     verifyOwner,
     verifyAdmin,
 } from "./verifyRoles.js";
+import { addOwnerEquipmentRoutes } from "./ownerEquipmentRoutes.js";
 
 dotenv.config();
 
@@ -50,6 +51,7 @@ const startServer = async () => {
         app.use(express.json());
 
         addEquipmentRoutes(app, db, verifyToken);
+        addOwnerEquipmentRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
