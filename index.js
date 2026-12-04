@@ -19,6 +19,7 @@ import {
 } from "./verifyRoles.js";
 import { addStripeRoutes } from "./stripeRoutes.js";
 import { addBookingRoutes } from "./bookingRoutes.js";
+import { addAdminRentalRoutes } from "./adminRentalRoutes.js";
 
 dotenv.config();
 
@@ -66,6 +67,7 @@ const startServer = async () => {
         addPublicEquipmentRoutes(app, db, verifyToken);
         addRentalQuoteRoutes(app, db, verifyToken);
         await addBookingRoutes(app, db, verifyToken);
+        await addAdminRentalRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
