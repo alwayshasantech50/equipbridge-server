@@ -18,6 +18,7 @@ import { addBookingRoutes } from "./bookingRoutes.js";
 import { addAdminRentalRoutes } from "./adminRentalRoutes.js";
 import { addAdminUserRoutes } from "./adminUserRoutes.js";
 import { addAnalyticsRoutes } from "./analyticsRoutes.js";
+import { addAdminAnalyticsRoutes } from "./adminAnalyticsRoutes.js";
 
 dotenv.config();
 
@@ -68,6 +69,7 @@ const startServer = async () => {
         await addAdminRentalRoutes(app, db, verifyToken);
         await addAdminUserRoutes(app, db, client, verifyToken);
         await addAnalyticsRoutes(app, db, verifyToken);
+        await addAdminAnalyticsRoutes(app, db, verifyToken);
 
         app.get("/", (_req, res) => {
             res.send("EquipBridge server is running");
