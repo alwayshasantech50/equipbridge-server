@@ -17,6 +17,7 @@ import {
     verifyOwner,
     verifyAdmin,
 } from "./verifyRoles.js";
+import { addStripeRoutes } from "./stripeRoutes.js";
 
 dotenv.config();
 
@@ -52,6 +53,8 @@ const startServer = async () => {
         const verifyToken = createVerifyToken(db);
 
         app.all("/api/auth/*splat", toNodeHandler(auth));
+
+        await addStripeRoutes(app, db, client, verifyToken);
 
         app.use(express.json());
 

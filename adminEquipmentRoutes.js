@@ -39,10 +39,14 @@ export const addAdminEquipmentRoutes = (app, db, verifyToken) => {
                 res.set("Cache-Control", "no-store");
                 res.send(equipment);
             } catch (error) {
-                console.error("Load admin equipment failed:", error.message);
+                console.error(
+                    "Load admin equipment failed:",
+                    error.message
+                );
 
                 res.status(500).send({
-                    message: "Unable to load equipment. Please try again.",
+                    message:
+                        "Unable to load equipment. Please try again.",
                 });
             }
         }
@@ -74,21 +78,23 @@ export const addAdminEquipmentRoutes = (app, db, verifyToken) => {
                     Number.isNaN(new Date(updatedAt).getTime())
                 ) {
                     return res.status(400).send({
-                        message: "Please refresh the listing before reviewing it.",
+                        message:
+                            "Please refresh the listing before reviewing it.",
                     });
                 }
-
-                const newUpdatedAt = new Date();
 
                 const result = await equipmentCollection.updateOne(
                     {
                         _id: new ObjectId(id),
                         updatedAt: new Date(updatedAt),
+
+                        // Keep booked or reserved equipment protected.
+                        rentalProtected: { $ne: true },
                     },
                     {
                         $set: {
                             status,
-                            updatedAt: newUpdatedAt,
+                            updatedAt: new Date(),
                         },
                     }
                 );
@@ -96,7 +102,7 @@ export const addAdminEquipmentRoutes = (app, db, verifyToken) => {
                 if (result.matchedCount === 0) {
                     return res.status(409).send({
                         message:
-                            "This listing changed or was removed. Refresh the list and review it again.",
+                            "This listing changed, was removed, or is protected by checkout or rental activity. Refresh the list before reviewing it.",
                     });
                 }
 
@@ -107,10 +113,14 @@ export const addAdminEquipmentRoutes = (app, db, verifyToken) => {
                             : "Equipment rejected successfully!",
                 });
             } catch (error) {
-                console.error("Review equipment failed:", error.message);
+                console.error(
+                    "Review equipment failed:",
+                    error.message
+                );
 
                 res.status(500).send({
-                    message: "Unable to save your decision. Please try again.",
+                    message:
+                        "Unable to save your decision. Please try again.",
                 });
             }
         }

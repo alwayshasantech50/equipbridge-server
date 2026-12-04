@@ -34,7 +34,10 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                 res.set("Cache-Control", "no-store");
                 res.send(equipment);
             } catch (error) {
-                console.error("Load owner equipment failed:", error.message);
+                console.error(
+                    "Load owner equipment failed:",
+                    error.message
+                );
 
                 res.status(500).send({
                     message: "Unable to load your equipment.",
@@ -71,7 +74,10 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                 res.set("Cache-Control", "no-store");
                 res.send(equipment);
             } catch (error) {
-                console.error("Load equipment for editing failed:", error.message);
+                console.error(
+                    "Load equipment for editing failed:",
+                    error.message
+                );
 
                 res.status(500).send({
                     message: "Unable to load this equipment.",
@@ -100,11 +106,19 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                     ownerId: req.user.id,
                 };
 
-                const existingEquipment = await equipmentCollection.findOne(filter);
+                const existingEquipment =
+                    await equipmentCollection.findOne(filter);
 
                 if (!existingEquipment) {
                     return res.status(404).send({
                         message: "Equipment not found in your listings.",
+                    });
+                }
+
+                if (existingEquipment.rentalProtected === true) {
+                    return res.status(409).send({
+                        message:
+                            "This equipment has checkout or rental activity and cannot be edited.",
                     });
                 }
 
@@ -130,10 +144,13 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                     location: equipment.location.trim(),
 
                     rentalPrice:
-                        Math.round(Number(equipment.rentalPrice) * 100) / 100,
+                        Math.round(Number(equipment.rentalPrice) * 100) /
+                        100,
 
                     rentalType: equipment.rentalType,
-                    availableQuantity: Number(equipment.availableQuantity),
+                    availableQuantity: Number(
+                        equipment.availableQuantity
+                    ),
 
                     condition: equipment.condition,
                     brand: equipment.brand.trim(),
@@ -146,26 +163,37 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                 };
 
                 const result = await equipmentCollection.updateOne(
-                    filter,
+                    {
+                        ...filter,
+
+                        // Recheck protection when the update happens.
+                        rentalProtected: { $ne: true },
+                    },
                     {
                         $set: updatedEquipment,
                     }
                 );
 
                 if (result.matchedCount === 0) {
-                    return res.status(404).send({
-                        message: "Equipment not found in your listings.",
+                    return res.status(409).send({
+                        message:
+                            "This equipment was removed or became protected during editing. Please refresh the page.",
                     });
                 }
 
                 res.send({
-                    message: "Equipment updated and submitted for review!",
+                    message:
+                        "Equipment updated and submitted for review!",
                 });
             } catch (error) {
-                console.error("Update equipment failed:", error.message);
+                console.error(
+                    "Update equipment failed:",
+                    error.message
+                );
 
                 res.status(500).send({
-                    message: "Unable to update equipment. Please try again.",
+                    message:
+                        "Unable to update equipment. Please try again.",
                 });
             }
         }
@@ -185,14 +213,39 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                     });
                 }
 
-                const result = await equipmentCollection.deleteOne({
+                const filter = {
                     _id: new ObjectId(id),
                     ownerId: req.user.id,
+                };
+
+                const result = await equipmentCollection.deleteOne({
+                    ...filter,
+
+                    // Protected equipment cannot be deleted.
+                    rentalProtected: { $ne: true },
                 });
 
                 if (result.deletedCount === 0) {
-                    return res.status(404).send({
-                        message: "Equipment not found in your listings.",
+                    const existingEquipment =
+                        await equipmentCollection.findOne(
+                            filter,
+                            {
+                                projection: {
+                                    _id: 1,
+                                },
+                            }
+                        );
+
+                    if (!existingEquipment) {
+                        return res.status(404).send({
+                            message:
+                                "Equipment not found in your listings.",
+                        });
+                    }
+
+                    return res.status(409).send({
+                        message:
+                            "This equipment has checkout or rental activity and cannot be deleted. Please refresh the page.",
                     });
                 }
 
@@ -200,10 +253,14 @@ export const addOwnerEquipmentRoutes = (app, db, verifyToken) => {
                     message: "Equipment deleted successfully.",
                 });
             } catch (error) {
-                console.error("Delete equipment failed:", error.message);
+                console.error(
+                    "Delete equipment failed:",
+                    error.message
+                );
 
                 res.status(500).send({
-                    message: "Unable to delete equipment. Please try again.",
+                    message:
+                        "Unable to delete equipment. Please try again.",
                 });
             }
         }
