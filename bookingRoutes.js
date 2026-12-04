@@ -1,4 +1,7 @@
-import { verifyRenter } from "./verifyRoles.js";
+import {
+    verifyRenter,
+    verifyOwner,
+} from "./verifyRoles.js";
 
 export const addBookingRoutes = async (
     app,
@@ -9,6 +12,11 @@ export const addBookingRoutes = async (
 
     await bookingsCollection.createIndex({
         customerId: 1,
+        bookingDate: -1,
+    });
+
+    await bookingsCollection.createIndex({
+        ownerId: 1,
         bookingDate: -1,
     });
 
@@ -51,6 +59,55 @@ export const addBookingRoutes = async (
                 res.status(500).send({
                     message:
                         "Unable to load your bookings. Please try again.",
+                });
+            }
+        }
+    );
+
+    app.get(
+        "/api/owner/rentals",
+        verifyToken,
+        verifyOwner,
+        async (req, res) => {
+            try {
+                const rentals = await bookingsCollection
+                    .find({
+                        ownerId: req.user.id,
+                    })
+                    .project({
+                        customerName: 1,
+                        customerEmail: 1,
+                        contactNumber: 1,
+
+                        equipmentName: 1,
+                        startDate: 1,
+                        endDate: 1,
+                        days: 1,
+                        quantity: 1,
+                        bookingDate: 1,
+
+                        totalAmount: 1,
+                        currency: 1,
+                        paymentStatus: 1,
+                        bookingStatus: 1,
+                    })
+                    .sort({
+                        bookingDate: -1,
+                        _id: -1,
+                    })
+                    .toArray();
+
+                res.set("Cache-Control", "no-store");
+                res.send(rentals);
+            } catch (error) {
+                console.error(
+                    "Load owner rentals failed:",
+                    error.message
+                );
+
+                res.status(500).send({
+                    message:
+                        "Unable to load your equipment rentals. Please try again.",
                 });
             }
         }
