@@ -34,87 +34,81 @@ app.use(
 );
 
 const startServer = async () => {
-    try {
-        if (!process.env.MONGODB_URI) {
-            throw new Error("MONGODB_URI is missing from .env");
-        }
-
-        if (
-            !process.env.BETTER_AUTH_URL ||
-            !process.env.BETTER_AUTH_SECRET
-        ) {
-            throw new Error(
-                "Better Auth settings are missing from .env"
-            );
-        }
-
-        const client = new MongoClient(
-            process.env.MONGODB_URI
-        );
-
-        await client.connect();
-
-        const db = client.db("equipbridgeDB");
-
-        console.log(`MongoDB connected: ${db.databaseName}`);
-
-        const auth = createAuth(db, client);
-        const verifyToken = createVerifyToken(db);
-
-        app.all(
-            "/api/auth/*splat",
-            toNodeHandler(auth)
-        );
-
-        // Register Stripe before JSON parsing for webhook verification.
-        await addStripeRoutes(
-            app,
-            db,
-            client,
-            verifyToken
-        );
-
-        app.use(express.json());
-
-        await addEquipmentRoutes(app, db, verifyToken);
-        await addOwnerEquipmentRoutes(app, db, verifyToken);
-        await addAdminEquipmentRoutes(app, db, verifyToken);
-        await addAdminEquipmentManageRoutes(app, db, verifyToken);
-        await addPublicEquipmentRoutes(app, db, verifyToken);
-        await addFavoriteRoutes(app, db, verifyToken);
-        await addRentalQuoteRoutes(app, db, verifyToken);
-        await addBookingRoutes(app, db, verifyToken);
-        await addAdminRentalRoutes(app, db, verifyToken);
-        await addAdminUserRoutes(app, db, client, verifyToken);
-        await addAnalyticsRoutes(app, db, verifyToken);
-        await addAdminAnalyticsRoutes(app, db, verifyToken);
-
-        app.get("/", (_req, res) => {
-            res.send("EquipBridge server is running");
-        });
-
-        app.get("/api/me", verifyToken, (req, res) => {
-            res.set("Cache-Control", "no-store");
-
-            res.send({
-                message: "JWT verified successfully.",
-                user: req.user,
-            });
-        });
-
-        app.listen(port, () => {
-            console.log(
-                `Server is running on http://localhost:${port}`
-            );
-        });
-    } catch (error) {
-        console.error(
-            "Server startup failed:",
-            error.message
-        );
-
-        process.exit(1);
+    if (!process.env.MONGODB_URI) {
+        throw new Error("MONGODB_URI is missing.");
     }
+
+    if (
+        !process.env.BETTER_AUTH_URL ||
+        !process.env.BETTER_AUTH_SECRET
+    ) {
+        throw new Error("Better Auth settings are missing.");
+    }
+
+    if (!process.env.CLIENT_URL) {
+        throw new Error("CLIENT_URL is missing.");
+    }
+
+    const client = new MongoClient(process.env.MONGODB_URI);
+
+    await client.connect();
+
+    const db = client.db("equipbridgeDB");
+
+    console.log(`MongoDB connected: ${db.databaseName}`);
+
+    const auth = createAuth(db, client);
+    const verifyToken = createVerifyToken(db);
+
+    app.all("/api/auth/*splat", toNodeHandler(auth));
+
+    // Keep Stripe before JSON parsing so webhook signatures can be verified.
+    await addStripeRoutes(app, db, client, verifyToken);
+
+    app.use(express.json());
+
+    await addEquipmentRoutes(app, db, verifyToken);
+    await addOwnerEquipmentRoutes(app, db, verifyToken);
+    await addAdminEquipmentRoutes(app, db, verifyToken);
+    await addAdminEquipmentManageRoutes(app, db, verifyToken);
+    await addPublicEquipmentRoutes(app, db, verifyToken);
+    await addFavoriteRoutes(app, db, verifyToken);
+    await addRentalQuoteRoutes(app, db, verifyToken);
+    await addBookingRoutes(app, db, verifyToken);
+    await addAdminRentalRoutes(app, db, verifyToken);
+    await addAdminUserRoutes(app, db, client, verifyToken);
+    await addAnalyticsRoutes(app, db, verifyToken);
+    await addAdminAnalyticsRoutes(app, db, verifyToken);
+
+    app.get("/", (_req, res) => {
+        res.send("EquipBridge server is running");
+    });
+
+    app.get("/api/me", verifyToken, (req, res) => {
+        res.set("Cache-Control", "no-store");
+
+        res.send({
+            message: "JWT verified successfully.",
+            user: req.user,
+        });
+    });
 };
 
-startServer();
+// Finish initialization before Vercel receives the app.
+try {
+    await startServer();
+} catch (error) {
+    console.error("Server startup failed:", error.message);
+    throw error;
+}
+
+// Start a local server when running outside Vercel.
+if (!process.env.VERCEL) {
+    app.listen(port, () => {
+        console.log(
+            `Server is running on http://localhost:${port}`
+        );
+    });
+}
+
+export default app;
