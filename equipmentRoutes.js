@@ -45,30 +45,99 @@ export const uploadImage = (req, res, next) => {
     });
 };
 
+const createUploadError = (message, statusCode) => {
+    const error = new Error(message);
+
+    error.statusCode = statusCode;
+
+    return error;
+};
+
 export const uploadToImgbb = async (file) => {
-    if (!process.env.IMGBB_API_KEY) {
-        throw new Error("IMGBB_API_KEY is missing from .env");
+    const apiKey = process.env.IMGBB_API_KEY?.trim();
+
+    if (!apiKey) {
+        throw createUploadError(
+            "Image upload is not configured. Please contact the administrator.",
+            503
+        );
     }
 
     const imageForm = new FormData();
 
     imageForm.append("image", file.buffer.toString("base64"));
 
-    const response = await fetch(
-        `https://api.imgbb.com/1/upload?key=${encodeURIComponent(
-            process.env.IMGBB_API_KEY
-        )}`,
-        {
-            method: "POST",
-            body: imageForm,
-            signal: AbortSignal.timeout(20000),
+    // The same timeout covers sending the image and reading the response.
+    const uploadSignal = AbortSignal.timeout(45000);
+
+    let response;
+    let responseText;
+
+    try {
+        response = await fetch(
+            `https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`,
+            {
+                method: "POST",
+                body: imageForm,
+                signal: uploadSignal,
+            }
+        );
+
+        responseText = await response.text();
+    } catch (error) {
+        if (
+            uploadSignal.aborted ||
+            error.name === "TimeoutError" ||
+            error.name === "AbortError"
+        ) {
+            throw createUploadError(
+                "The image upload timed out. Try a smaller photo or check your connection.",
+                504
+            );
         }
-    );
 
-    const data = await response.json();
+        // Log only the error code, avoiding URLs containing the API key.
+        console.error(
+            "ImgBB connection failed:",
+            error.cause?.code || error.code || error.name
+        );
 
-    if (!response.ok || !data.success || !data.data?.url) {
-        throw new Error("Image upload failed.");
+        throw createUploadError(
+            "Unable to connect to the image upload service. Please try again.",
+            502
+        );
+    }
+
+    let data;
+
+    try {
+        data = JSON.parse(responseText);
+    } catch {
+        console.error(
+            "ImgBB returned an unexpected response. HTTP status:",
+            response.status
+        );
+
+        throw createUploadError(
+            "The image upload service returned an unexpected response. Please try again.",
+            502
+        );
+    }
+
+    if (
+        !response.ok ||
+        data.success !== true ||
+        typeof data.data?.url !== "string"
+    ) {
+        console.error("ImgBB rejected the upload:", {
+            httpStatus: response.status,
+            errorCode: data.error?.code || "unknown",
+        });
+
+        throw createUploadError(
+            "The image upload service rejected this upload. Try another photo. If it continues, check the server's imgbb API key.",
+            502
+        );
     }
 
     return data.data.url;
@@ -100,6 +169,7 @@ export const addEquipmentRoutes = (app, db, verifyToken) => {
                 }
 
                 const image = await uploadToImgbb(req.file);
+                const now = new Date();
 
                 const newEquipment = {
                     name: equipment.name.trim(),
@@ -126,11 +196,13 @@ export const addEquipmentRoutes = (app, db, verifyToken) => {
                     ownerName: req.user.name,
                     ownerEmail: req.user.email,
 
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
+                    createdAt: now,
+                    updatedAt: now,
                 };
 
-                const result = await equipmentCollection.insertOne(newEquipment);
+                const result = await equipmentCollection.insertOne(
+                    newEquipment
+                );
 
                 res.status(201).send({
                     message: "Equipment submitted for admin approval!",
@@ -139,8 +211,13 @@ export const addEquipmentRoutes = (app, db, verifyToken) => {
             } catch (error) {
                 console.error("Add equipment failed:", error.message);
 
-                res.status(500).send({
-                    message: "Unable to add equipment. Please try again.",
+                const statusCode = error.statusCode || 500;
+
+                res.status(statusCode).send({
+                    message:
+                        statusCode === 500
+                            ? "Unable to add equipment. Please try again."
+                            : error.message,
                 });
             }
         }
