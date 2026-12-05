@@ -38,10 +38,23 @@ export const addStripeRoutes = async (
 
     const sendError = (res, error) => {
         if (!error.status) {
-            console.error(
-                "Checkout operation failed:",
-                error.message
-            );
+            console.error("Checkout operation failed:", {
+                message: error.message,
+                type: error.type,
+                code: error.code,
+                statusCode: error.statusCode,
+                requestId: error.requestId,
+
+                networkCode:
+                    error.cause?.code ||
+                    error.detail?.code ||
+                    error.raw?.detail?.code,
+
+                networkMessage:
+                    error.cause?.message ||
+                    error.detail?.message ||
+                    error.raw?.detail?.message,
+            });
         }
 
         res.set("Cache-Control", "no-store");
